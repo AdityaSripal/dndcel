@@ -6,45 +6,41 @@ import {
   checkGameOver,
 } from "@/lib/agents/orchestrator";
 
+export const maxDuration = 120; // Allow up to 2 minutes for AI responses
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { action, phase } = body;
 
     if (phase === "narration") {
-      // Stream DM narration via SSE
       const result = await executeDmNarration();
 
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         async start(controller) {
           try {
-            // Stream the text
-            const textStream = result.textStream;
-            for await (const chunk of textStream) {
-              const event = `data: ${JSON.stringify({ type: "narration-chunk", data: chunk })}\n\n`;
-              controller.enqueue(encoder.encode(event));
+            for await (const part of result.fullStream) {
+              if (part.type === "text-delta") {
+                const event = `data: ${JSON.stringify({ type: "narration-chunk", data: part.text })}\n\n`;
+                controller.enqueue(encoder.encode(event));
+              } else if (part.type === "tool-result") {
+                // Inject whitespace between tool execution and next text
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "narration-chunk", data: "\n\n" })}\n\n`));
+              }
             }
 
-            // Send state update
             const state = getSerializedState();
-            const stateEvent = `data: ${JSON.stringify({ type: "state-update", data: state })}\n\n`;
-            controller.enqueue(encoder.encode(stateEvent));
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "state-update", data: state })}\n\n`));
 
-            // Check game over
             if (checkGameOver()) {
-              const gameOverEvent = `data: ${JSON.stringify({ type: "game-over", data: { reason: "All characters are dead or the world has ended." } })}\n\n`;
-              controller.enqueue(encoder.encode(gameOverEvent));
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "game-over", data: { reason: "All characters are dead or the world has ended." } })}\n\n`));
             }
 
-            // Signal completion
-            const doneEvent = `data: ${JSON.stringify({ type: "narration-end" })}\n\n`;
-            controller.enqueue(encoder.encode(doneEvent));
-
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "narration-end" })}\n\n`));
             controller.close();
           } catch (err) {
-            const errorEvent = `data: ${JSON.stringify({ type: "error", data: String(err) })}\n\n`;
-            controller.enqueue(encoder.encode(errorEvent));
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "error", data: String(err) })}\n\n`));
             controller.close();
           }
         },
@@ -67,38 +63,49 @@ export async function POST(request: Request) {
         );
       }
 
-      // Execute adjudication (DM resolves all actions)
-      const result = await executeAdjudication(action);
-
-      // Stream the resolution
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
-        start(controller) {
-          // Send resolution text
-          const textEvent = `data: ${JSON.stringify({ type: "resolution", data: result.text })}\n\n`;
-          controller.enqueue(encoder.encode(textEvent));
+        async start(controller) {
+          try {
+            // Send a keepalive while AI agents think
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "status", data: "AI party members are deciding..." })}\n\n`));
 
-          // Send tool results
-          for (const tr of result.toolResults) {
-            const toolEvent = `data: ${JSON.stringify({ type: "tool-result", data: tr })}\n\n`;
-            controller.enqueue(encoder.encode(toolEvent));
+            // executeAdjudication collects AI actions then returns a streaming DM response
+            const { streamResult, aiActions, cleanup } = await executeAdjudication(action);
+
+            // Send AI actions to client
+            for (const [name, aiAction] of Object.entries(aiActions)) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "ai-action", data: { name, action: aiAction } })}\n\n`));
+            }
+
+            // Stream the DM's resolution text
+            for await (const part of streamResult.fullStream) {
+              if (part.type === "text-delta") {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "resolution-chunk", data: part.text })}\n\n`));
+              } else if (part.type === "tool-result") {
+                // Inject whitespace between tool execution and next text
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "resolution-chunk", data: "\n\n" })}\n\n`));
+              }
+            }
+
+            // Cleanup state
+            cleanup();
+
+            // Send final state
+            const state = getSerializedState();
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "state-update", data: state })}\n\n`));
+
+            if (checkGameOver()) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "game-over", data: { reason: "All characters are dead or the world has ended." } })}\n\n`));
+            }
+
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "turn-complete" })}\n\n`));
+            controller.close();
+          } catch (err) {
+            console.error("Action stream error:", err);
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "error", data: String(err) })}\n\n`));
+            controller.close();
           }
-
-          // Send updated state
-          const state = getSerializedState();
-          const stateEvent = `data: ${JSON.stringify({ type: "state-update", data: state })}\n\n`;
-          controller.enqueue(encoder.encode(stateEvent));
-
-          // Check game over
-          if (checkGameOver()) {
-            const gameOverEvent = `data: ${JSON.stringify({ type: "game-over", data: { reason: "All characters are dead or the world has ended." } })}\n\n`;
-            controller.enqueue(encoder.encode(gameOverEvent));
-          }
-
-          const doneEvent = `data: ${JSON.stringify({ type: "turn-complete" })}\n\n`;
-          controller.enqueue(encoder.encode(doneEvent));
-
-          controller.close();
         },
       });
 

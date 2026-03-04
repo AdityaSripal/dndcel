@@ -3,7 +3,7 @@ import {
   initializePlayerAgent,
   updateDmSystemPrompt,
   streamDmResponse,
-  getDmResponse,
+  streamDmAdjudication,
   getPlayerAction,
   resetAgents,
 } from "./agent-manager";
@@ -136,10 +136,10 @@ export async function collectAiActions(): Promise<
   return actions;
 }
 
-// Execute adjudication after all actions are in
+// Execute adjudication after all actions are in — returns a streaming result
 export async function executeAdjudication(
   humanAction: string
-): Promise<{ text: string; toolResults: Array<{ name: string; result: unknown }> }> {
+) {
   const game = getGame();
   if (!game) throw new Error("No active game");
 
@@ -163,15 +163,20 @@ export async function executeAdjudication(
 
   advanceTurnPhase(); // -> adjudication
 
-  // Ask DM to adjudicate
+  // Ask DM to adjudicate — stream the response
   const adjudicationPrompt = buildDmAdjudicationPrompt(allActions);
-  const result = await getDmResponse(adjudicationPrompt);
+  const streamResult = await streamDmAdjudication(adjudicationPrompt);
 
-  advanceTurnPhase(); // -> resolution
-  clearPendingActions();
-  advanceTurnPhase(); // -> dm-narration (next turn)
-
-  return result;
+  // Return the stream result and a cleanup function
+  return {
+    streamResult,
+    aiActions,
+    cleanup: () => {
+      advanceTurnPhase(); // -> resolution
+      clearPendingActions();
+      advanceTurnPhase(); // -> dm-narration (next turn)
+    },
+  };
 }
 
 export function getSerializedState(): Record<string, unknown> | null {

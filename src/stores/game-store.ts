@@ -64,6 +64,30 @@ interface GameStore {
   resetGame: () => void;
 }
 
+// Parse SSE lines from a raw text stream, handling chunks that split across reads
+function createSSEParser(onEvent: (data: unknown) => void) {
+  let buffer = "";
+  return {
+    feed(chunk: string) {
+      buffer += chunk;
+      const parts = buffer.split("\n\n");
+      // Last part may be incomplete — keep it in the buffer
+      buffer = parts.pop() ?? "";
+      for (const part of parts) {
+        for (const line of part.split("\n")) {
+          if (line.startsWith("data: ")) {
+            try {
+              onEvent(JSON.parse(line.slice(6)));
+            } catch {
+              // skip malformed JSON
+            }
+          }
+        }
+      }
+    },
+  };
+}
+
 export const useGameStore = create<GameStore>((set, get) => ({
   // Initial setup state
   difficulty: "standard",
@@ -162,76 +186,87 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
       const decoder = new TextDecoder();
       let narrationBuffer = "";
+      let narrationEntryId: string | null = null;
 
-      const processStream = async () => {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+      const parser = createSSEParser((data: unknown) => {
+        const event = data as { type: string; data?: unknown };
 
-          const text = decoder.decode(value, { stream: true });
-          const lines = text.split("\n");
-
-          for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
-            const data = JSON.parse(line.slice(6));
-
-            switch (data.type) {
-              case "narration-chunk":
-                narrationBuffer += data.data;
-                // Update the last narration entry or create one
-                set((state) => {
-                  const log = [...state.gameLog];
-                  const lastEntry = log[log.length - 1];
-                  if (lastEntry?.type === "narration" && lastEntry.source === "dm-streaming") {
-                    lastEntry.content = narrationBuffer;
-                  } else {
-                    log.push({
-                      id: crypto.randomUUID(),
-                      type: "narration",
-                      source: "dm-streaming",
-                      content: narrationBuffer,
-                      timestamp: Date.now(),
-                    });
-                  }
-                  return { gameLog: log };
-                });
-                break;
-
-              case "narration-end":
-                // Finalize the narration entry
-                set((state) => {
-                  const log = [...state.gameLog];
-                  const lastEntry = log[log.length - 1];
-                  if (lastEntry?.source === "dm-streaming") {
-                    lastEntry.source = "dm";
-                  }
-                  return { gameLog: log, turnPhase: "acting", isLoading: false };
-                });
-                break;
-
-              case "state-update":
-                if (data.data) {
-                  set({
-                    characters: data.data.characters,
-                    miseryCount: data.data.miseryCount,
-                    turnNumber: data.data.turnNumber,
-                  });
-                }
-                break;
-
-              case "game-over":
-                set({
-                  isGameOver: true,
-                  gameOverReason: data.data.reason,
-                  isLoading: false,
-                });
-                break;
+        switch (event.type) {
+          case "narration-chunk":
+            narrationBuffer += event.data as string;
+            if (!narrationEntryId) {
+              narrationEntryId = crypto.randomUUID();
+              set((state) => ({
+                gameLog: [
+                  ...state.gameLog,
+                  {
+                    id: narrationEntryId!,
+                    type: "narration" as const,
+                    source: "dm-streaming",
+                    content: narrationBuffer,
+                    timestamp: Date.now(),
+                  },
+                ],
+              }));
+            } else {
+              set((state) => ({
+                gameLog: state.gameLog.map((entry) =>
+                  entry.id === narrationEntryId
+                    ? { ...entry, content: narrationBuffer }
+                    : entry
+                ),
+              }));
             }
-          }
-        }
-      };
+            break;
 
-      await processStream();
+          case "step-boundary":
+            // Tool was called between steps — just continue accumulating text
+            break;
+
+          case "narration-end":
+            // Finalize: mark source as "dm" (not "dm-streaming")
+            if (narrationEntryId) {
+              set((state) => ({
+                gameLog: state.gameLog.map((entry) =>
+                  entry.id === narrationEntryId
+                    ? { ...entry, source: "dm" }
+                    : entry
+                ),
+                turnPhase: "acting" as const,
+                isLoading: false,
+              }));
+            } else {
+              set({ turnPhase: "acting", isLoading: false });
+            }
+            break;
+
+          case "state-update": {
+            const sd = event.data as Record<string, unknown> | null;
+            if (sd) {
+              set({
+                characters: sd.characters as MorkBorgCharacter[],
+                miseryCount: sd.miseryCount as number,
+                turnNumber: sd.turnNumber as number,
+              });
+            }
+            break;
+          }
+
+          case "game-over":
+            set({
+              isGameOver: true,
+              gameOverReason: (event.data as { reason: string }).reason,
+              isLoading: false,
+            });
+            break;
+        }
+      });
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parser.feed(decoder.decode(value, { stream: true }));
+      }
     } catch (error) {
       console.error("Narration error:", error);
       set({ isLoading: false, turnPhase: "waiting" });
@@ -242,7 +277,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { addLogEntry } = get();
     set({ turnPhase: "resolving", isLoading: true });
 
-    // Add human action to log
     addLogEntry({
       type: "player-action",
       source: "human",
@@ -262,60 +296,93 @@ export const useGameStore = create<GameStore>((set, get) => ({
       if (!reader) throw new Error("No reader");
 
       const decoder = new TextDecoder();
+      let resolutionBuffer = "";
+      let resolutionEntryId: string | null = null;
+
+      const parser = createSSEParser((data: unknown) => {
+        const event = data as { type: string; data?: unknown };
+
+        switch (event.type) {
+          case "status":
+            // Show status messages (e.g., "AI party members are deciding...")
+            addLogEntry({
+              type: "system",
+              source: "system",
+              content: event.data as string,
+            });
+            break;
+
+          case "ai-action": {
+            const aa = event.data as { name: string; action: string };
+            addLogEntry({
+              type: "player-action",
+              source: aa.name,
+              content: aa.action,
+            });
+            break;
+          }
+
+          case "resolution-chunk":
+            resolutionBuffer += event.data as string;
+            if (!resolutionEntryId) {
+              resolutionEntryId = crypto.randomUUID();
+              set((state) => ({
+                gameLog: [
+                  ...state.gameLog,
+                  {
+                    id: resolutionEntryId!,
+                    type: "resolution" as const,
+                    source: "dm",
+                    content: resolutionBuffer,
+                    timestamp: Date.now(),
+                  },
+                ],
+              }));
+            } else {
+              set((state) => ({
+                gameLog: state.gameLog.map((entry) =>
+                  entry.id === resolutionEntryId
+                    ? { ...entry, content: resolutionBuffer }
+                    : entry
+                ),
+              }));
+            }
+            break;
+
+          case "state-update": {
+            const sd = event.data as Record<string, unknown> | null;
+            if (sd) {
+              set({
+                characters: sd.characters as MorkBorgCharacter[],
+                miseryCount: sd.miseryCount as number,
+                turnNumber: sd.turnNumber as number,
+              });
+            }
+            break;
+          }
+
+          case "game-over":
+            set({
+              isGameOver: true,
+              gameOverReason: (event.data as { reason: string }).reason,
+            });
+            break;
+
+          case "turn-complete":
+            set({ turnPhase: "acting", isLoading: false });
+            break;
+
+          case "error":
+            console.error("Server error:", event.data);
+            set({ isLoading: false, turnPhase: "acting" });
+            break;
+        }
+      });
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
-        const text = decoder.decode(value, { stream: true });
-        const lines = text.split("\n");
-
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = JSON.parse(line.slice(6));
-
-          switch (data.type) {
-            case "resolution":
-              addLogEntry({
-                type: "resolution",
-                source: "dm",
-                content: data.data,
-              });
-              break;
-
-            case "tool-result":
-              // Log notable tool results
-              if (data.data.name === "request_dice_roll") {
-                addLogEntry({
-                  type: "dice-roll",
-                  source: "system",
-                  content: JSON.stringify(data.data.result),
-                });
-              }
-              break;
-
-            case "state-update":
-              if (data.data) {
-                set({
-                  characters: data.data.characters,
-                  miseryCount: data.data.miseryCount,
-                  turnNumber: data.data.turnNumber,
-                });
-              }
-              break;
-
-            case "game-over":
-              set({
-                isGameOver: true,
-                gameOverReason: data.data.reason,
-              });
-              break;
-
-            case "turn-complete":
-              set({ turnPhase: "waiting", isLoading: false });
-              break;
-          }
-        }
+        parser.feed(decoder.decode(value, { stream: true }));
       }
     } catch (error) {
       console.error("Action error:", error);

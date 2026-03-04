@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useGameStore } from "@/stores/game-store";
@@ -34,12 +34,21 @@ export default function GamePage() {
     }
   }, [isPlaying, isGameOver, router]);
 
-  // Auto-request narration at start and after each action resolution
+  // Auto-request narration only on first turn (opening scene)
+  const narrationRequested = useRef(false);
   useEffect(() => {
-    if (isPlaying && turnPhase === "waiting" && !isLoading && !isGameOver) {
+    if (
+      isPlaying &&
+      turnPhase === "waiting" &&
+      turnNumber === 0 &&
+      !isLoading &&
+      !isGameOver &&
+      !narrationRequested.current
+    ) {
+      narrationRequested.current = true;
       requestNarration();
     }
-  }, [isPlaying, turnPhase, isLoading, isGameOver, requestNarration]);
+  }, [isPlaying, turnPhase, turnNumber, isLoading, isGameOver, requestNarration]);
 
   const handleAction = (action: string) => {
     submitAction(action);

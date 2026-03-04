@@ -1,15 +1,9 @@
 import { generateText, streamText, stepCountIs, type ModelMessage } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
-import { dmTools, playerTools } from "./tools";
-import { executeDmTool, executePlayerTool } from "./tool-executor";
+import { dmTools, createPlayerTools } from "./tools";
 import type { AgentConversation } from "@/types/game-state";
 
 const MODEL = "claude-sonnet-4-20250514";
-
-// AI SDK v6 uses 'input' instead of 'args' on tool calls
-function getToolInput(tc: { input?: unknown }): Record<string, unknown> {
-  return (tc.input ?? {}) as Record<string, unknown>;
-}
 
 interface AgentStore {
   dm: AgentConversation | null;
@@ -76,51 +70,31 @@ export async function streamDmResponse(userMessage: string) {
         agents.dm!.messages.push({ role: "assistant", content: text });
       }
     },
-    onStepFinish: ({ toolCalls }) => {
-      if (toolCalls && toolCalls.length > 0) {
-        for (const tc of toolCalls) {
-          const toolResult = executeDmTool(tc.toolName, getToolInput(tc));
-          agents.dm!.messages.push({
-            role: "assistant",
-            content: `[Tool: ${tc.toolName}] ${JSON.stringify(toolResult.result)}`,
-          });
-        }
-      }
-    },
   });
 
   return result;
 }
 
-// Get DM response (non-streaming, for adjudication)
-export async function getDmResponse(
-  userMessage: string
-): Promise<{ text: string; toolResults: Array<{ name: string; result: unknown }> }> {
+// Stream DM adjudication response
+export async function streamDmAdjudication(userMessage: string) {
   if (!agents.dm) throw new Error("DM agent not initialized");
 
   agents.dm.messages.push({ role: "user", content: userMessage });
 
-  const toolResults: Array<{ name: string; result: unknown }> = [];
-
-  const result = await generateText({
+  const result = streamText({
     model: anthropic(MODEL),
     system: agents.dm.systemPrompt,
     messages: agents.dm.messages as ModelMessage[],
     tools: dmTools,
     stopWhen: stepCountIs(10),
-    onStepFinish: ({ toolCalls }) => {
-      if (toolCalls) {
-        for (const tc of toolCalls) {
-          const execResult = executeDmTool(tc.toolName, getToolInput(tc));
-          toolResults.push({ name: tc.toolName, result: execResult.result });
-        }
+    onFinish: ({ text }) => {
+      if (text) {
+        agents.dm!.messages.push({ role: "assistant", content: text });
       }
     },
   });
 
-  agents.dm.messages.push({ role: "assistant", content: result.text });
-
-  return { text: result.text, toolResults };
+  return result;
 }
 
 // Get AI player action
@@ -135,7 +109,9 @@ export async function getPlayerAction(
 
   let actionText = "";
 
-  await generateText({
+  const playerTools = createPlayerTools(characterId);
+
+  const result = await generateText({
     model: anthropic(MODEL),
     system: agent.systemPrompt,
     messages: agent.messages as ModelMessage[],
@@ -145,21 +121,23 @@ export async function getPlayerAction(
       if (toolCalls) {
         for (const tc of toolCalls) {
           if (tc.toolName === "declare_action") {
-            executePlayerTool(
-              tc.toolName,
-              getToolInput(tc),
-              characterId
-            );
-            actionText = getToolInput(tc).action as string;
-            agent.messages.push({
-              role: "assistant",
-              content: `[Action declared]: ${actionText}`,
-            });
+            const input = (tc as unknown as { input: Record<string, unknown> }).input;
+            actionText = input.action as string;
           }
         }
       }
     },
   });
+
+  if (result.text) {
+    agent.messages.push({ role: "assistant", content: result.text });
+  }
+  if (actionText) {
+    agent.messages.push({
+      role: "assistant",
+      content: `[Action declared]: ${actionText}`,
+    });
+  }
 
   return actionText || "stands there, frozen with indecision";
 }
