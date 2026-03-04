@@ -1,0 +1,37 @@
+[
+  {
+    "type": "quake",
+    "psalm": "Psalm I",
+    "description": "The earth shakes. Buildings crumble. Crevices open like hungry mouths."
+  },
+  {
+    "type": "flood",
+    "psalm": "Psalm II",
+    "description": "Waters rise black and foul. The lowlands drown in their own filth."
+  },
+  {
+    "type": "plague",
+    "psalm": "Psalm III",
+    "description": "Sickness spreads. Pustules bloom. The air tastes of copper and rot."
+  },
+  {
+    "type": "war",
+    "psalm": "Psalm IV",
+    "description": "Armies march without cause. Brother slays brother. Blood waters the fields."
+  },
+  {
+    "type": "famine",
+    "psalm": "Psalm V",
+    "description": "Crops wither. Animals die. Hunger drives the living to unspeakable acts."
+  },
+  {
+    "type": "darkness",
+    "psalm": "Psalm VI",
+    "description": "The sun dims. Shadows lengthen. Things move in the dark that should not move."
+  },
+  {
+    "type": "madness",
+    "psalm": "Psalm VII — The Final Psalm",
+    "description": "SHE rises. HE devours. The world ends. All is darkness and teeth."
+  }
+]

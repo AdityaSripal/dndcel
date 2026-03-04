@@ -1,0 +1,12 @@
+[
+  { "name": "Palms Open the Southern Gate", "description": "A ball of fire hits d2 creatures dealing d8 damage each.", "powerNumber": 12 },
+  { "name": "Tongue of the Dead", "description": "A corpse answers d4 questions.", "powerNumber": 10 },
+  { "name": "Lucy's Eighty-Tooth Grin", "description": "d4 turns of hideous cackling. Enemies test morale or flee.", "powerNumber": 10 },
+  { "name": "Grace for a Drowning", "description": "One creature can breathe water for d6 hours.", "powerNumber": 8 },
+  { "name": "Korbius' Six Desires", "description": "Target must save vs Presence DR14 or obey a one-word command.", "powerNumber": 14 },
+  { "name": "Flesh Spider", "description": "A spider crawls out of a wound. It has d4 HP and attacks for d6.", "powerNumber": 10 },
+  { "name": "Aegis of Sorrow", "description": "Absorbs d6+2 damage then shatters.", "powerNumber": 10 },
+  { "name": "Whispers Pass the Gate", "description": "You can speak to someone up to 1 mile away.", "powerNumber": 8 },
+  { "name": "Metzhuotl's Hungry Maggots", "description": "d8 maggots burrow into a target dealing 1 damage each per round for d4 rounds.", "powerNumber": 12 },
+  { "name": "Enochian Syntax", "description": "Speak and all within hearing must test Presence DR12 or be stunned d4 rounds.", "powerNumber": 14 }
+]

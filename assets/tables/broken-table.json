@@ -1,0 +1,10 @@
+[
+  { "roll": 1, "result": "death", "description": "Instantly dead. Decapitated or crushed beyond recognition." },
+  { "roll": 2, "result": "death", "description": "Dead in d4 rounds. Gurgling, twitching, gone." },
+  { "roll": 3, "result": "unconscious", "description": "Knocked unconscious for d4 hours. Wake up confused." },
+  { "roll": 4, "result": "broken-limb", "description": "Broken limb. -d4 to all tests involving it until healed." },
+  { "roll": 5, "result": "blinded", "description": "Blinded in one eye permanently. -2 to ranged attacks." },
+  { "roll": 6, "result": "infected", "description": "Wound festers. Lose 1 HP per day until treated." },
+  { "roll": 7, "result": "internal-bleeding", "description": "Internal bleeding. Lose d2 HP per hour until treated." },
+  { "roll": 8, "result": "barely-alive", "description": "Barely alive. Stand up with 1 HP and a hatred for everything." }
+]

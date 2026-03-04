@@ -1,0 +1,33 @@
+{
+  "terrible_traits": [
+    "Endlessly-aggravated", "Nihilistic beyond repair", "Constantly-covered in sores",
+    "Kleptomaniac", "Infested with lice", "Paranoid about everyone",
+    "Talks to themselves incessantly", "Covered in badly-done tattoos",
+    "Smells like a freshly opened grave", "Has an obsession with teeth",
+    "Addicted to substances", "Pathological liar",
+    "Picks fights with shadows", "Weeps uncontrollably at random",
+    "Collects bones of the dead", "Hears voices that may or may not exist",
+    "Missing several fingers", "Sings funeral dirges constantly",
+    "Flinches at any loud noise", "Trusts absolutely no one"
+  ],
+  "broken_bodies": [
+    "Starvation-thin", "Covered in boils", "One eye missing",
+    "Hunched back", "Skin like old leather", "Missing teeth",
+    "Twisted limbs", "Unnaturally pale", "Scarred beyond recognition",
+    "Shaking hands", "Limps badly", "Bald and lesion-covered",
+    "Jaundiced skin", "Brittle bones", "Withered arm",
+    "Constant nosebleeds", "Wheezing breath", "Crooked spine",
+    "Too-wide grin", "Gaunt and hollow-cheeked"
+  ],
+  "bad_habits": [
+    "Picks at wounds", "Drinks anything that burns", "Eats bugs",
+    "Gambles with anything", "Hoards trash", "Bites nails to bleeding",
+    "Mutters curses in sleep", "Steals food from companions",
+    "Pokes dead things", "Argues with the wind",
+    "Refuses to bathe", "Scratches elaborate sigils in the dirt",
+    "Talks to their weapon", "Refuses to enter buildings",
+    "Only sleeps standing up", "Counts everything compulsively",
+    "Chews on leather straps", "Stares at fire for hours",
+    "Laughs at funerals", "Collects fingernails"
+  ]
+}

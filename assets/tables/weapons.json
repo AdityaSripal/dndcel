@@ -1,0 +1,12 @@
+[
+  { "name": "Femur", "damage": "1d4", "description": "A cracked thighbone." },
+  { "name": "Staff", "damage": "1d4", "description": "Gnarled and splintered." },
+  { "name": "Shortsword", "damage": "1d4", "description": "Rusted but sharp enough." },
+  { "name": "Knife", "damage": "1d4", "description": "Notched and stained." },
+  { "name": "Warhammer", "damage": "1d6", "description": "Heavy and brutal." },
+  { "name": "Sword", "damage": "1d6", "description": "Pitted with corrosion." },
+  { "name": "Flail", "damage": "1d8", "description": "Chain whips with cruel weight.", "twoHanded": true },
+  { "name": "Zweihänder", "damage": "1d10", "description": "Massive and unwieldy.", "twoHanded": true },
+  { "name": "Crossbow", "damage": "1d8", "description": "Fires bolts of black iron.", "twoHanded": true },
+  { "name": "Sling", "damage": "1d4", "description": "For hurling stones at the hopeless." }
+]

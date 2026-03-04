@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Goblin",
+    "description": "Small, vicious, and cowardly. Attacks in packs.",
+    "hp": "1d4",
+    "armor": 0,
+    "attacks": [{ "name": "Rusty knife", "damage": "1d4" }],
+    "morale": 7
+  },
+  {
+    "name": "Skeleton",
+    "description": "Bones held together by malice. Clickety-clack.",
+    "hp": "1d6",
+    "armor": 0,
+    "attacks": [{ "name": "Bone club", "damage": "1d4" }],
+    "morale": 99
+  },
+  {
+    "name": "Berserker",
+    "description": "Wild-eyed, foam-mouthed, swinging at everything.",
+    "hp": "2d6",
+    "armor": 1,
+    "attacks": [{ "name": "Greataxe", "damage": "1d8" }],
+    "morale": 10
+  },
+  {
+    "name": "Troll",
+    "description": "Hunched, regenerating, smells like a mass grave.",
+    "hp": "3d6",
+    "armor": 1,
+    "attacks": [{ "name": "Claws", "damage": "1d8" }, { "name": "Bite", "damage": "1d6" }],
+    "morale": 9,
+    "special": "Regenerates d4 HP per round unless burned."
+  },
+  {
+    "name": "Cultist",
+    "description": "Hooded, muttering prayers to things best left unnamed.",
+    "hp": "1d6",
+    "armor": 0,
+    "attacks": [{ "name": "Sacrificial dagger", "damage": "1d4", "special": "On a 4, poisons for d4 rounds" }],
+    "morale": 8
+  },
+  {
+    "name": "Ghoul",
+    "description": "Grave-eater. Paralyzing touch.",
+    "hp": "2d6",
+    "armor": 0,
+    "attacks": [{ "name": "Claws", "damage": "1d6", "special": "Target tests Toughness DR12 or is paralyzed d4 rounds" }],
+    "morale": 10
+  },
+  {
+    "name": "Vampire Spawn",
+    "description": "Not yet fully turned. Desperate and hungry.",
+    "hp": "2d8",
+    "armor": 1,
+    "attacks": [{ "name": "Draining bite", "damage": "1d6", "special": "Heals HP equal to damage dealt" }],
+    "morale": 12
+  },
+  {
+    "name": "Necromancer",
+    "description": "Emaciated, eyes like black holes. Commands the dead.",
+    "hp": "2d6",
+    "armor": 0,
+    "attacks": [{ "name": "Death bolt", "damage": "1d8" }],
+    "morale": 8,
+    "special": "Can raise d2 skeletons per round."
+  },
+  {
+    "name": "The Wretched",
+    "description": "Twisted masses of flesh and bone. Were once human.",
+    "hp": "3d8",
+    "armor": 2,
+    "attacks": [{ "name": "Flailing limbs", "damage": "1d10" }],
+    "morale": 99,
+    "special": "Cannot be reasoned with."
+  },
+  {
+    "name": "Basilisk",
+    "description": "Eight-legged horror. Its gaze turns flesh to stone.",
+    "hp": "4d6",
+    "armor": 2,
+    "attacks": [{ "name": "Bite", "damage": "1d10" }],
+    "morale": 10,
+    "special": "Meeting its gaze: Toughness DR14 or petrified."
+  }
+]

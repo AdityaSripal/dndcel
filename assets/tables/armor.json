@@ -1,0 +1,6 @@
+[
+  { "name": "No Armor", "tier": 0, "description": "Flesh and rags." },
+  { "name": "Light Armor", "tier": 1, "description": "Furs and leather. -d2 damage." },
+  { "name": "Medium Armor", "tier": 2, "description": "Chain and scale. -d4 damage." },
+  { "name": "Heavy Armor", "tier": 3, "description": "Full plate, dented and cursed. -d6 damage." }
+]
